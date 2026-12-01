@@ -9,6 +9,8 @@ import Historico from "./pages/Historico";
 import Configuracoes from "./pages/Configuracoes";
 import Preferencias from "./pages/Preferencias";
 import Taxas from "./pages/Taxas";
+import CriadorInteligente from "./pages/CriadorInteligente";
+import { ResetListingPassword } from "./features/listing/AccountGate";
 
 function App() {
   return (
@@ -27,6 +29,8 @@ function App() {
           <Route path="/analise-mercado" element={<Navigate to="/dashboard" replace />} />
           <Route path="/produtos-vencedores" element={<Navigate to="/dashboard" replace />} />
           <Route path="/cacador-produtos" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/criador-inteligente" element={<CriadorInteligente />} />
+          <Route path="/reset-password" element={<ResetListingPassword />} />
           <Route path="/criar-anuncio" element={<CriarAnuncio />} />
           <Route path="/historico" element={<Historico />} />
           <Route path="/configuracoes" element={<Configuracoes />} />

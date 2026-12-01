@@ -6,7 +6,7 @@ import type {} from './models.d.ts';
 import { factsSchema, contentSchema, photoPlan, approvalErrors } from './domain.ts';
 const bodySchema = z.object({ action: z.enum(['analyze','text','image','approve','duplicate','delete']), listingId: z.string().uuid(), revision: z.string().uuid().optional(), position: z.number().int().min(0).max(7).optional() });
 const json = (data: unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...corsHeaders,'Content-Type':'application/json'}});
-const must = <T>(r:{data:T;error:{message:string}|null})=>{if(r.error)throw new Error(r.error.message);return r.data;};
+const must = <T>(r:{data:T;error:{message:string}|null}):NonNullable<T>=>{if(r.error||r.data===null)throw new Error(r.error?.message??'Registro não encontrado.');return r.data as NonNullable<T>;};
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});
  if(req.method!=='POST')return json({error:'Método não permitido.'},405);

@@ -7,3 +7,5 @@
 - Lucro Certo links to Criar Anúncio via /criar-anuncio?produto=&plataforma= query params, which prefill the listing form; keep this contract when renaming either side.
 - Dashboard quick pricing calls the existing engine and profile resolver; navigation passes only typed cost/price via router state so full pricing retains defaults and snapshot precedence.
 - Dashboard indicators aggregate original saved results; rate-status metadata is optional and device-local, separate from fee formulas and estimate provenance.
+
+- The intelligent fashion listing creator is an independent authenticated module; all AI calls run in the intelligent-listing Edge Function with deduplicated job revisions, so legacy creators stay untouched and repeated billing is avoided.

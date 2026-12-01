@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'npm:zod@3';
 export const marketplaces = ['Shopee', 'Mercado Livre', 'TikTok Shop', 'SHEIN'] as const;
 export const factsSchema = z.object({ name: z.string().trim().min(1).max(200), fabric: z.string().max(500), composition: z.string().max(500), sizes: z.string().max(500), measurements: z.string().max(1800), colors: z.string().max(500), fit: z.string().max(500), differentials: z.string().max(1500), benefits: z.string().max(1500), additional: z.string().max(1800), observed: z.string().max(1800) });
 export type Facts = z.infer<typeof factsSchema>;
