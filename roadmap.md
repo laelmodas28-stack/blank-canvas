@@ -5,6 +5,7 @@
 - [x] Implementar análise revisável, regras por marketplace e textos editáveis.
 - [x] Implementar geração de 6–8 fotos por variação, retomada segura e downloads individuais/ZIP.
 - [x] Abrir o criador diretamente, sem cadastro de e-mail ou senha, com sessão automática.
+- [ ] Corrigir o erro atual de abertura sem depender da ativação manual do acesso anônimo.
 - [ ] Verificar fluxo real, privacidade, preservação da peça e uso no celular.
 
 - [x] Redesenhar painel, calculadora rápida compartilhada e navegação simples.
