@@ -595,6 +595,28 @@ export type Database = {
           },
         ]
       }
+      listing_workspaces: {
+        Row: {
+          created_at: string
+          id: string
+          secret_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          secret_hash: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          secret_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       produtos_analisados: {
         Row: {
           avaliacao_media: number | null
