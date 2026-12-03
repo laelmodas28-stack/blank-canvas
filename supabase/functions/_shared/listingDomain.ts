@@ -7,7 +7,6 @@ export const contentSchema = z.object({ title: z.string(), alternatives: z.array
 export type ListingContent = z.infer<typeof contentSchema>;
 export const emptyContent: ListingContent = { title: '', alternatives: [], primaryKeyword: '', keywords: [], searches: [], description: '', technical: '', benefits: '', objections: '', looks: '' };
 export interface Rule { marketplace: string; title_limit: number; description_limit: number; source: string; verified_at: string | null; rules: string; version: number }
-// Editable provisional starting settings, never presented as official marketplace rules.
 export const initialRules: Rule[] = marketplaces.map(marketplace => ({ marketplace, title_limit: marketplace === 'Mercado Livre' ? 60 : 120, description_limit: 5000, source: 'Configuração provisória da loja — confirmar com o marketplace', verified_at: null, rules: '', version: 1 }));
 export const characterCount = (text: string) => Array.from(text).length;
 export const fullDescription = (c: ListingContent) => [c.description, c.technical, c.benefits, c.objections, c.looks].filter(Boolean).join('\n\n');

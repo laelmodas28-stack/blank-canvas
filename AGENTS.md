@@ -8,4 +8,4 @@
 - Dashboard quick pricing calls the existing engine and profile resolver; navigation passes only typed cost/price via router state so full pricing retains defaults and snapshot precedence.
 - Dashboard indicators aggregate original saved results; rate-status metadata is optional and device-local, separate from fee formulas and estimate provenance.
 
-- The intelligent fashion listing creator opens without user-facing signup and establishes an automatic authenticated session; all AI calls run in the intelligent-listing Edge Function with deduplicated job revisions, so legacy creators stay untouched and repeated billing is avoided.
+- The intelligent fashion listing creator opens without user-facing signup and establishes a browser-held workspace credential validated by Edge Functions; all data operations and AI calls use server-side ownership checks and deduplicated job revisions, so legacy creators stay untouched and repeated billing is avoided.

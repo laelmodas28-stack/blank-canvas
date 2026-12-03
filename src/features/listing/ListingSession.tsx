@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import { initListingWorkspace } from './client';
 
 export function ListingSession({ children }: { children: (userId: string) => ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
@@ -10,28 +10,10 @@ export function ListingSession({ children }: { children: (userId: string) => Rea
 
   useEffect(() => {
     let active = true;
-
-    const openSession = async () => {
-      setError('');
-      const { data: sessionData } = await supabase.auth.getSession();
-      let id = sessionData.session?.user.id ?? null;
-
-      if (!id) {
-        const { data, error: sessionError } = await supabase.auth.signInAnonymously();
-        if (sessionError) {
-          if (active) setError('Não foi possível abrir o criador agora. Tente novamente.');
-          return;
-        }
-        id = data.session?.user.id ?? data.user?.id ?? null;
-      }
-
-      if (active) {
-        if (id) setUserId(id);
-        else setError('Não foi possível iniciar o acesso automático. Tente novamente.');
-      }
-    };
-
-    void openSession();
+    setError('');
+    void initListingWorkspace()
+      .then(credentials => { if (active) setUserId(credentials.workspaceId); })
+      .catch(() => { if (active) setError('Não foi possível abrir o criador agora. Tente novamente.'); });
     return () => { active = false; };
   }, [attempt]);
 
