@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createAdminClient } from '../_shared/adminClient.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { factsSchema, contentSchema } from '../_shared/listingDomain.ts';
@@ -9,7 +9,10 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
   headers: { ...corsHeaders, 'Content-Type': 'application/json' },
 });
 const must = <T>(result: { data: T; error: { message: string } | null }): NonNullable<T> => {
-  if (result.error || result.data === null) throw new Error(result.error?.message ?? 'Registro não encontrado.');
+  if (result.error || result.data === null) {
+    const status = (result as { status?: number }).status;
+    throw new Error(result.error ? `Database request failed (${status ?? 'no status'}): ${JSON.stringify(result.error).slice(0, 400)}` : 'Registro não encontrado.');
+  }
   return result.data as NonNullable<T>;
 };
 const ok = (result: { error: { message: string } | null }) => {
@@ -37,7 +40,7 @@ const signed = async (admin: any, path: string) => must(await admin.storage
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405);
-  const admin = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+  const admin = createAdminClient();
   try {
     const envelope = z.object({
       action: z.enum(['init', 'bootstrap', 'save', 'open', 'photos', 'rules', 'upload', 'sign', 'approvePhoto']),
@@ -154,7 +157,7 @@ Deno.serve(async req => {
     must(await admin.from('listing_generated_images').update({ approved: input.approved }).eq('id', input.imageId).eq('user_id', userId).select('id').single());
     return json({ success: true });
   } catch (error) {
-    console.error('listing-workspace failure', error instanceof Error ? error.name : 'unknown');
+    console.error('listing-workspace failure', error instanceof Error ? `${error.name}: ${error.message}` : 'unknown');
     const status = error instanceof z.ZodError ? 400 : 500;
     return json({ error: error instanceof z.ZodError ? 'Dados incompletos ou inválidos. Revise o anúncio.' : 'Não foi possível concluir. Tente novamente.' }, status);
   }

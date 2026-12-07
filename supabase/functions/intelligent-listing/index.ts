@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createAdminClient } from '../_shared/adminClient.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { generateResponse, editImage, GatewayError } from 'npm:@lovable.dev/ai-gateway@0.1.11';
@@ -12,7 +12,7 @@ const ok = (r:{error:{message:string}|null})=>{if(r.error)throw new Error(r.erro
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});
  if(req.method!=='POST')return json({error:'Método não permitido.'},405);
- const admin=createClient(Deno.env.get('SUPABASE_URL')??'',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'');
+ const admin=createAdminClient();
  let jobId: string|undefined;
  try {
  const parsed=bodySchema.safeParse(await req.json());if(!parsed.success)return json({error:'Dados da solicitação inválidos.'},400);

@@ -19,6 +19,6 @@ export async function verifyWorkspace(admin: any, workspaceId: string, workspace
     .eq('id', workspaceId)
     .eq('secret_hash', secretHash)
     .maybeSingle();
-  if (error) throw new Error('Não foi possível validar o espaço de trabalho.');
+  if (error) throw new Error(`Workspace validation failed: ${error.message}`);
   return data?.id as string | null;
 }
