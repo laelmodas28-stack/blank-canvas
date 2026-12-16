@@ -40,7 +40,6 @@ const inteligenciaItems = [
 ];
 
 const anunciosItems = [
-  { title: "Criador de Anúncio Inteligente", url: "/criador-inteligente", icon: Camera },
   { title: "Criar Anúncio com IA", url: "/criar-anuncio", icon: Sparkles },
   { title: "Gerador de Imagens IA", url: "/gerador-imagens", icon: ImagePlus },
 ];

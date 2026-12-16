@@ -11,3 +11,4 @@
 - The intelligent fashion listing creator opens without user-facing signup and establishes a browser-held workspace credential validated by Edge Functions; all data operations and AI calls use server-side ownership checks and deduplicated job revisions, so legacy creators stay untouched and repeated billing is avoided.
 
 - Listing Edge Functions create their service client through _shared/adminClient.ts, whose fetch retries gateway statuses that never reach the project (e.g. Cloudflare 526), so brief Supabase gateway outages do not surface as errors.
+- The intelligent listing creator is hidden like the other retired modules: no menu entry, /criador-inteligente redirects to /dashboard, code, Edge Functions and tables stay so nothing saved is lost.

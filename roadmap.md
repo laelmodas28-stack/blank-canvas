@@ -7,7 +7,7 @@
 - [x] Abrir o criador diretamente, sem cadastro de e-mail ou senha, com sessão automática.
 - [x] Corrigir o erro atual de abertura sem depender da ativação manual do acesso anônimo.
 - [x] Verificar abertura, envio de foto, salvamento, reabertura, persistência e exclusão sem cadastro.
-- [ ] Verificar geração real com IA, preservação da peça e uso no celular.
+- [x] Criador de Anúncio Inteligente retirado do menu a pedido do usuário (código e dados preservados).
 
 - [x] Redesenhar painel, calculadora rápida compartilhada e navegação simples.
 - [x] Indicadores salvos, limite no Perfil e status editável em Taxas.
