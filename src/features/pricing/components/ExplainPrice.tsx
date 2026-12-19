@@ -17,9 +17,10 @@ export function ExplainPrice({ platform, result, input }: { platform: Platform; 
   const lines: { label: string; value: number; sign: string; hint: string; approx?: string; total?: boolean }[] = [
     { label: "Preço de venda", value: result.price, sign: "", hint: "Valor que o cliente paga pelo produto." },
     { label: `Comissão (${percent(result.basePercent)})`, value: result.commission, sign: "−", hint: "Percentual que a plataforma cobra sobre o preço de venda." },
+    { label: `Taxa SFP (frete) (${percent(result.sfpPercent).replace(",0", "")})`, value: result.sfp, sign: "−", hint: "Taxa de serviço do programa de frete: percentual sobre o preço, limitado ao teto por pedido." },
     { label: "Taxa fixa", value: result.fixed, sign: "−", hint: "Valor fixo cobrado pela plataforma em cada venda." },
     { label: "Frete", value: shipping, sign: "−", hint: result.shippingKind === "unit" ? "Custo de envio por unidade que fica com você." : "Parte do frete grátis que a plataforma desconta de você.", approx: isEstimated(result, "shipping") ? "Frete calculado pela classe de peso padrão do Perfil da loja. Informe o peso para confirmar." : undefined },
-    { label: "Outras taxas", value: result.extra, sign: "−", hint: "Taxas opcionais ligadas, como campanhas ou afiliados." },
+    { label: "Outras taxas", value: result.extra - result.sfp, sign: "−", hint: "Taxas opcionais ligadas, como campanhas ou afiliados." },
     { label: "Descontos e bônus", value: result.bonus, sign: "+", hint: "Valores que a plataforma devolve ou paga a você." },
     { label: "Você recebe", value: result.payout, sign: "=", hint: "O que cai na sua conta depois das taxas e do frete.", total: true },
     { label: "Custo do produto", value: input.cost, sign: "−", hint: "Quanto você pagou para ter o produto." },
@@ -30,7 +31,7 @@ export function ExplainPrice({ platform, result, input }: { platform: Platform; 
   const t = result.tier;
   const range = !t ? "" : t.max === null ? `a partir de ${brl(t.min)}` : t.min === 0 ? `até ${brl(t.max)}` : `de ${brl(t.min)} a ${brl(t.max)}`;
   return <div className="text-xs">
-    <p className="text-muted-foreground mb-3">{platform === "wholesale" ? "Atacado: sem comissão nem taxa da plataforma." : `${PLATFORM_NAMES[platform]}, preço ${range}: ${percent(result.percent)} de comissão${result.fixed > 0 ? ` + ${brl(result.fixed)} de taxa fixa` : ""}${shipping > 0 ? ` + ${brl(shipping)} de frete` : ""}.`}</p>
+    <p className="text-muted-foreground mb-3">{platform === "wholesale" ? "Atacado: sem comissão nem taxa da plataforma." : `${PLATFORM_NAMES[platform]}, preço ${range}: ${percent(platform === "tiktok" ? result.basePercent : result.percent)} de comissão${platform === "tiktok" && result.sfpPercent > 0 ? ` + ${percent(result.sfpPercent)} de SFP` : ""}${result.fixed > 0 ? ` + ${brl(result.fixed)} de taxa fixa` : ""}${shipping > 0 ? ` + ${brl(shipping)} de frete` : ""}.`}</p>
     <dl className="space-y-2">
       {lines.filter(l => l.value !== 0 || l.total).map(l => <div key={l.label} className={`flex justify-between gap-3 ${l.total ? "border-t border-border pt-2 font-semibold text-sm" : ""}`}>
         <dt className="flex items-center gap-1 min-w-0">{l.label}<Hint text={l.hint} />{l.approx && <Approx text={l.approx} />}</dt>

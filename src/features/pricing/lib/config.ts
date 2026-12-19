@@ -78,7 +78,7 @@ export interface RateConfig {
   recommendedAdsPercent: number;
 }
 export const DEFAULT_RATES: RateConfig = {
-  version: "2026-11-02", updatedAt: "2026-11-02T00:00:00Z",
+  version: "2026-12-19", updatedAt: "2026-12-19T00:00:00Z",
   shopee: { tiers: [{ min: 0, max: 79.99, commission: 20, fixed: 4.5 }, { min: 80, max: 99.99, commission: 14, fixed: 16 }, { min: 100, max: 199.99, commission: 14, fixed: 20 }, { min: 200, max: null, commission: 14, fixed: 26 }], lowPriceThreshold: 9, lowPriceFixedPercent: 50, cpfExtra: 3, cpfOrderThreshold: 450, campaign: 2.5, advanceReduction: 0, freight: 0 },
   mercadolivre: { tiers: [
     { min: 0, max: 18.99, commission: 14, fixed: 0, shipping: null, shippingKind: "unit", payer: "buyer", note: "Comprador paga o frete; vendedor paga envio por unidade." },
@@ -100,11 +100,14 @@ for (const platform of ["shopee", "tiktok"] as const) {
 /** Upgrade older device-local settings without discarding edited fees. */
 export function upgradeRates(rates: RateConfig): RateConfig {
   const defaults = structuredClone(DEFAULT_RATES);
+  const referenceDate = (rates.updatedAt ?? rates.version ?? "").slice(0, 10);
   return { ...defaults, ...rates,
+    updatedAt: referenceDate < defaults.updatedAt.slice(0, 10) ? defaults.updatedAt : (rates.updatedAt ?? defaults.updatedAt),
     mercadolivre: { ...defaults.mercadolivre, ...rates.mercadolivre,
       tiers: (rates.version ?? "") < "2026-11-02" && rates.mercadolivre.tiers?.some(t => t.min === 19 && t.max === 78.99) ? defaults.mercadolivre.tiers : (rates.mercadolivre.tiers ?? defaults.mercadolivre.tiers),
       shippingColumns: rates.mercadolivre.shippingColumns ?? defaults.mercadolivre.shippingColumns,
       weightFees: (rates.version ?? "") < "2026-10-30" && (rates.mercadolivre.weightFees?.length ?? 0) <= 4 ? defaults.mercadolivre.weightFees : rates.mercadolivre.weightFees },
+    tiktok: { ...defaults.tiktok, ...rates.tiktok },
     magalu: { ...defaults.magalu, ...rates.magalu, tiers: rates.magalu.tiers ?? defaults.magalu.tiers.map(t => ({ ...t, commission: rates.magalu.commission, fixed: rates.magalu.fixed })) },
     wholesale: { ...defaults.wholesale, ...rates.wholesale },
   };

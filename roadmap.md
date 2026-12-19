@@ -1,4 +1,9 @@
 # Atualização da precificação
+## Taxa SFP do TikTok Shop
+- [x] Aplicar SFP ligada por padrão, com percentual editável e escolha salva neste dispositivo.
+- [x] Exibir SFP separada e incluí-la em repasse, lucro, margem, taxas, mínimo e preço-alvo.
+- [x] Validar os casos A–C, persistência, comparativo e uso no celular.
+
 ## Criador de Anúncio Inteligente
 - [x] Aprovar o plano para a versão alpha de moda e vestuário.
 - [x] Preparar acesso protegido, biblioteca e armazenamento privado de fotos.

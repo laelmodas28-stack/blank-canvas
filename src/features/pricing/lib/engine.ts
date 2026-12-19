@@ -5,7 +5,7 @@ export interface PricingInput {
   cost: number; tax: number; packaging: number; freight?: number; ads: number; adsMode: "percent" | "fixed";
   discount?: number; document?: "cnpj" | "cpf"; highOrders?: boolean; campaign?: boolean; advanceReduction?: number;
   adType?: "classic" | "premium"; category?: string; reducedCategory?: boolean; variableFee?: number; weight?: number; advanceEnabled?: boolean;
-  shippingProgram?: boolean; affiliate?: number; newSeller?: boolean;
+  shippingProgram?: boolean; sfpPercent?: number; affiliate?: number; newSeller?: boolean;
   tierShipping?: Record<string, number | undefined>; logistics?: "standard" | "flex"; reputation?: string;
   bonus?: number; shippingDiscount?: number; taxInformed?: boolean;
   origins?: Partial<Record<string, CostOrigin>>; weightDefault?: boolean; shopeeLogistics?: "standard" | "seller";
@@ -14,7 +14,7 @@ export const EMPTY_INPUT: PricingInput = { cost: 0, tax: 0, packaging: 0, ads: 0
 export const findTier = (price: number, tiers: Tier[]) => tiers.find(t => price >= t.min && (t.max === null || price <= t.max));
 export function platformFees(platform: Platform, price: number, input: PricingInput, config: RateConfig = DEFAULT_RATES) {
   const rates = upgradeRates(config), tier = findTier(price, rates[platform].tiers);
-  let basePercent = tier?.commission ?? 0, fixed = tier?.fixed ?? 0, otherPercent = 0, extra = 0;
+  let basePercent = tier?.commission ?? 0, fixed = tier?.fixed ?? 0, otherPercent = 0, extra = 0, sfp = 0, sfpPercent = 0;
   let shipping = input.freight ?? tier?.shipping ?? undefined;
   let shippingKind = tier?.shippingKind ?? "freight";
   let shippingOrigin: CostOrigin = input.freight !== undefined ? "informed" : tier?.calibrated ? "real" : tier?.shipping != null ? "automatic" : "estimated";
@@ -49,7 +49,11 @@ export function platformFees(platform: Platform, price: number, input: PricingIn
   } else if (platform === "tiktok") {
     if (input.newSeller) basePercent = 0;
     otherPercent += input.affiliate ?? rates.tiktok.affiliate;
-    if (input.shippingProgram) extra += Math.min(price * rates.tiktok.shippingPercent / 100, rates.tiktok.shippingCap);
+    if (input.shippingProgram) {
+      sfpPercent = input.sfpPercent ?? rates.tiktok.shippingPercent;
+      sfp = roundMoney(Math.min(roundMoney(price * sfpPercent / 100), rates.tiktok.shippingCap));
+      extra += sfp;
+    }
   } else if (platform === "magalu") {
     if (input.newSeller) basePercent = rates.magalu.newSeller;
     if (shipping !== undefined) shipping *= 1 - Math.min(100, input.shippingDiscount ?? 0) / 100;
@@ -58,7 +62,7 @@ export function platformFees(platform: Platform, price: number, input: PricingIn
   const missingShipping = shipping === undefined;
   if (missingShipping && !shippingNote) shippingNote = "frete estimado em R$0";
   return { percent: basePercent + otherPercent, basePercent, fixed: roundMoney(fixed), variable: shippingKind === "unit" ? roundMoney(shipping ?? 0) : 0,
-    freight: shippingKind === "freight" ? roundMoney(shipping ?? 0) : 0, extra, otherPercent, missingShipping, shippingKind, tier, shippingOrigin, shippingNote };
+    freight: shippingKind === "freight" ? roundMoney(shipping ?? 0) : 0, extra, sfp, sfpPercent, otherPercent, missingShipping, shippingKind, tier, shippingOrigin, shippingNote };
 }
 export function calculatePrice(platform: Platform, salePrice: number, input: PricingInput, rates: RateConfig = DEFAULT_RATES) {
   const price = roundMoney(Math.max(0, salePrice - (input.discount ?? 0))), fees = platformFees(platform, price, input, rates);
@@ -75,7 +79,8 @@ export type PriceResult = ReturnType<typeof calculatePrice>;
 export function priceBoundaries(platform: Platform, input: PricingInput, config: RateConfig): number[] {
   const rates = upgradeRates(config), points = [0, ...rates[platform].tiers.map(t => t.min)];
   if (platform === "shopee") points.push(rates.shopee.lowPriceThreshold);
-  if (platform === "tiktok" && input.shippingProgram && rates.tiktok.shippingPercent > 0) points.push(rates.tiktok.shippingCap * 100 / rates.tiktok.shippingPercent);
+  const sfpPercent = input.sfpPercent ?? rates.tiktok.shippingPercent;
+  if (platform === "tiktok" && input.shippingProgram && sfpPercent > 0) points.push(rates.tiktok.shippingCap * 100 / sfpPercent);
   if (platform === "mercadolivre") {
     if (input.logistics === "flex") points.push(...rates.mercadolivre.flexTiers.map(t => t.min));
     if (input.reducedCategory && rates.mercadolivre.reduced !== null) points.push(rates.mercadolivre.reducedMin, rates.mercadolivre.reducedMax + 0.01);
@@ -89,7 +94,7 @@ export function solvePrice(platform: Platform, input: PricingInput, margin: numb
   const normalized = { ...input, discount: 0 }, boundaries = priceBoundaries(platform, normalized, rates);
   const ledger = (p: number) => calculatePrice(platform, p, normalized, rates);
   // Exact (unrounded) profit so prices always round up to the next cent.
-  const exactProfit = (p: number) => { const l = ledger(p); return l.profit + (l.commission - l.price * l.basePercent / 100) + (l.taxAmount - l.price * normalized.tax / 100) + (normalized.adsMode === "percent" ? l.adsAmount - l.price * normalized.ads / 100 : 0); };
+  const exactProfit = (p: number) => { const l = ledger(p); const sfpRounding = platform === "tiktok" ? l.sfp - Math.min(l.price * l.sfpPercent / 100, rates.tiktok.shippingCap) : 0; return l.profit + (l.commission - l.price * l.basePercent / 100) + sfpRounding + (l.taxAmount - l.price * normalized.tax / 100) + (normalized.adsMode === "percent" ? l.adsAmount - l.price * normalized.ads / 100 : 0); };
   const meets = (p: number) => exactProfit(p) + 0.000001 >= p * margin / 100 + targetProfit;
   const candidates: { price: number; atStep: boolean }[] = [];
   for (let i = 0; i < boundaries.length; i++) {
@@ -97,7 +102,8 @@ export function solvePrice(platform: Platform, input: PricingInput, margin: numb
     if (low > high) continue;
     const probe = Math.min(high, Math.max(low + 0.1, low * 1.01)), f = platformFees(platform, probe, normalized, rates);
     const small = platform === "shopee" && probe < rates.shopee.lowPriceThreshold ? rates.shopee.lowPriceFixedPercent / 100 : 0;
-    const ship = platform === "tiktok" && input.shippingProgram && probe * rates.tiktok.shippingPercent / 100 < rates.tiktok.shippingCap ? rates.tiktok.shippingPercent / 100 : 0;
+    const sfpRate = input.sfpPercent ?? rates.tiktok.shippingPercent;
+    const ship = platform === "tiktok" && input.shippingProgram && probe * sfpRate / 100 < rates.tiktok.shippingCap ? sfpRate / 100 : 0;
     const slope = 1 - f.percent/100 - input.tax/100 - (input.adsMode === "percent" ? input.ads/100 : 0) - small - ship - margin/100;
     if (slope <= 0 && !meets(low)) continue;
     const constant = input.cost + input.packaging + f.fixed - probe * small + f.variable + f.freight + f.extra - probe * (f.otherPercent/100 + ship) + (input.adsMode === "fixed" ? input.ads : 0) - (input.bonus ?? 0) + targetProfit;

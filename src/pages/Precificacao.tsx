@@ -19,6 +19,13 @@ import { ExplainPrice } from "@/features/pricing/components/ExplainPrice";
 import { CompactPlatformCard } from "@/features/pricing/components/CompactPlatformCard";
 import { formatRateDate } from "@/features/pricing/lib/dashboard";
 export function Metric({ label, value, positive = false }: { label: string; value: string; positive?: boolean }) { return <div className="border border-border rounded-lg p-4 min-w-0"><p className="text-xs text-muted-foreground mb-2">{label}</p><p className={`text-xl font-bold break-words ${positive ? "text-success" : "text-foreground"}`}>{value}</p></div>; }
+const TIKTOK_OPTIONS_KEY = "sellsmart-tiktok-options-v1";
+function readTikTokOptions(): Partial<PricingInput> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TIKTOK_OPTIONS_KEY) ?? "null");
+    return { shippingProgram: saved?.shippingProgram !== false, ...(typeof saved?.sfpPercent === "number" ? { sfpPercent: saved.sfpPercent } : {}) };
+  } catch { return { shippingProgram: true }; }
+}
 export default function Precificacao({ idealMode = false }: { idealMode?: boolean }) {
   const { rates: liveRates, saved, profile } = usePricingStore();
   const location = useLocation();
@@ -42,7 +49,7 @@ export default function Precificacao({ idealMode = false }: { idealMode?: boolea
   const [shippingTexts, setShippingTexts] = useState<Partial<Record<Platform, Record<string,string>>>>(restored ? { [restored.platform]: Object.fromEntries(Object.entries(restored.input.tierShipping ?? {}).map(([k,v]) => [k,str(v)])) } : {});
   const [bonuses, setBonuses] = useState<Partial<Record<Platform,string>>>(restored ? { [restored.platform]: str(restored.input.bonus) } : {});
   const [discounts, setDiscounts] = useState<Partial<Record<Platform,string>>>(restored ? { [restored.platform]: str(restored.input.discount) } : {});
-  const [options, setOptions] = useState<Partial<Record<Platform, Partial<PricingInput>>>>(restored ? { [restored.platform]: restored.input } : {});
+  const [options, setOptions] = useState<Partial<Record<Platform, Partial<PricingInput>>>>(() => ({ tiktok: readTikTokOptions(), ...(restored ? { [restored.platform]: restored.input } : {}) }));
   const [testPrices, setTestPrices] = useState<Partial<Record<Platform, string>>>({});
   const [marketText, setMarket] = useState("");
   const market = parseDecimal(marketText) ?? 0;
@@ -64,7 +71,13 @@ export default function Precificacao({ idealMode = false }: { idealMode?: boolea
   };
   const input = inputFor(platform);
   const margin_ = marginUsed;
-  const updateFor = (p: Platform) => (patch: Partial<PricingInput>) => setOptions(previous => ({ ...previous, [p]: { ...previous[p], ...patch } }));
+  const updateFor = (p: Platform) => (patch: Partial<PricingInput>) => setOptions(previous => {
+    const next = { ...previous, [p]: { ...previous[p], ...patch } };
+    if (p === "tiktok") {
+      try { localStorage.setItem(TIKTOK_OPTIONS_KEY, JSON.stringify({ shippingProgram: next.tiktok?.shippingProgram ?? true, sfpPercent: next.tiktok?.sfpPercent })); } catch { /* Keep the option for this session when storage is unavailable. */ }
+    }
+    return next;
+  });
   const ideal = solvePrice(platform, input, margin_, rates);
   const currentPrice = mode === "margin" || !hasPrice ? (ideal?.price ?? 0) + (input.discount ?? 0) : informed;
   const result = calculatePrice(platform, currentPrice, input, rates);

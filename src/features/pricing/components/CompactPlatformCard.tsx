@@ -14,8 +14,12 @@ export function CompactPlatformCard({ platform, result, winner, minimum, target,
   const [open, setOpenState] = useState(() => !!readOpen()[platform]);
   const setOpen = (v: boolean) => { setOpenState(v); try { sessionStorage.setItem(KEY, JSON.stringify({ ...readOpen(), [platform]: v })); } catch { /* session only */ } };
   const shipping = result.variable + result.freight;
+  const simplePercent = (value: number) => percent(value).replace(",0", "");
+  const feeSummary = platform === "tiktok"
+    ? `${simplePercent(result.basePercent)}${result.sfpPercent > 0 ? ` + ${simplePercent(result.sfpPercent)} SFP` : ""}${result.fixed > 0 ? ` + ${brl(result.fixed)}` : ""}`
+    : `${percent(result.percent)}${result.fixed > 0 ? ` + ${brl(result.fixed)}` : ""}`;
   return <article className={`platform-${platform} rounded-lg overflow-hidden min-w-0 border border-border ${winner ? "order-first md:order-none" : ""}`}>
-    <div className="platform-header px-4 py-3 flex flex-wrap justify-between items-center gap-2"><h2 className="text-sm font-bold flex items-center gap-2">{PLATFORM_NAMES[platform]}{winner && <TrendingUp className="h-4 w-4" aria-label="Mais lucrativa" />}</h2><p className="text-xs">{platform === "wholesale" ? "Sem taxa" : `${percent(result.percent)}${result.fixed > 0 ? ` + ${brl(result.fixed)}` : ""}${shipping > 0 ? ` · frete ${brl(shipping)}` : ""}`}</p></div>
+    <div className="platform-header px-4 py-3 flex flex-wrap justify-between items-center gap-2"><h2 className="text-sm font-bold flex items-center gap-2">{PLATFORM_NAMES[platform]}{winner && <TrendingUp className="h-4 w-4" aria-label="Mais lucrativa" />}</h2><p className="text-xs">{platform === "wholesale" ? "Sem taxa" : `${feeSummary}${shipping > 0 ? ` · frete ${brl(shipping)}` : ""}`}</p></div>
     <div className="p-4">
       {winner && <p className="text-[11px] font-semibold text-success mb-2">Mais lucrativa</p>}
       <dl className="grid grid-cols-3 gap-2">

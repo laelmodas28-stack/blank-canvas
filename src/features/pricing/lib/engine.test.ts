@@ -64,3 +64,31 @@ describe("Uploaded tier and payout acceptance rules", () => {
   it("Seller discount selects ML shipping tier using final price",()=>{const r=calculatePrice("mercadolivre",89.99,{...base,discount:20,tierShipping:{49:6.5,79:14.45}});expect(r.price).toBe(69.99);expect(r.variable).toBe(6.5);expect(r.freight).toBe(0);});
   it("Break-even is reconciled to zero when the rounded ledger permits",()=>{const i={...base,cost:10,tierShipping:{0:6.5,19:6.5,79:14.45}};const s=solvePrice("mercadolivre",i,0);expect(s).not.toBeNull();if(!s)return;expect(calculatePrice("mercadolivre",s.price,i).profit).toBe(0);expect(calculatePrice("mercadolivre",s.price-0.01,i).profit).toBeLessThan(0);});
 });
+
+describe("TikTok Shop SFP acceptance — 19/12/2026", () => {
+  const base = { ...EMPTY_INPUT, tax: 7, shippingProgram: true };
+  it("A: price 37.94, cost 18, SFP on", () => {
+    const input = { ...base, cost: 18 };
+    const result = calculatePrice("tiktok", 37.94, input);
+    expect([result.commission, result.sfp, result.fixed, result.extra]).toEqual([3.79, 2.28, 4, 2.28]);
+    expect([result.payout, result.taxAmount, result.profit, Number(result.margin.toFixed(1))]).toEqual([27.87, 2.66, 7.21, 19]);
+    expect(solvePrice("tiktok", input, 30)?.price).toBeCloseTo(46.81, 2);
+  });
+  it("B: price 69.95, cost 36, SFP on and coherent upper tier", () => {
+    const input = { ...base, cost: 36 };
+    const result = calculatePrice("tiktok", 69.95, input);
+    expect([result.commission, result.sfp, result.fixed, result.extra]).toEqual([4.2, 4.2, 6, 4.2]);
+    expect([result.payout, result.taxAmount, result.profit, Number(result.margin.toFixed(1))]).toEqual([55.55, 4.9, 14.65, 20.9]);
+    const target = solvePrice("tiktok", input, 30);
+    expect(target?.price).toBeCloseTo(82.35, 1);
+    expect(calculatePrice("tiktok", target?.price ?? 0, input).tier?.min).toBe(50);
+  });
+  it("C: SFP off restores both previous payouts", () => {
+    expect(calculatePrice("tiktok", 37.94, { ...base, cost: 18, shippingProgram: false }).payout).toBe(30.15);
+    expect(calculatePrice("tiktok", 69.95, { ...base, cost: 36, shippingProgram: false }).payout).toBe(59.75);
+  });
+  it("SFP is rounded per sale, editable and capped at R$50 per order", () => {
+    expect(calculatePrice("tiktok", 1000, base).sfp).toBe(50);
+    expect(calculatePrice("tiktok", 100, { ...base, sfpPercent: 5 }).sfp).toBe(5);
+  });
+});
